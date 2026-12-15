@@ -10,7 +10,7 @@ Build around **use cases**: describe what you want to accomplish, then add the d
 
 Continue using the existing Home Assistant server on the **Xubuntu laptop**. There is no requirement to repeat the build-out on a second computer. Cloud and local AI from components 11 and 12 remain optional; these examples can be completed using ordinary Home Assistant controls.
 
-Choose from the five examples below. Example 3 installs the shed lights as continuously powered Zigbee routers, with manual on/off controls on the Home dashboard. Complete it before Example 4 when those bulbs provide coverage for the shed alarm sensor. Example 5 can be completed independently:
+Choose from the six examples below. Example 3 installs the shed lights as continuously powered Zigbee routers, with manual on/off controls on the Home dashboard. Complete it before Example 4 when those bulbs provide coverage for the shed alarm sensor. Examples 5 and 6 can be completed independently:
 
 | Use case | Intended result | Device classification |
 | --- | --- | --- |
@@ -19,6 +19,7 @@ Choose from the five examples below. Example 3 installs the shed lights as conti
 | Control two Zigbee bulbs in a shed about 50 feet from the house | Turn each light on and off from the Home dashboard; camera retains power | Ordinary lighting; both bulbs also act as mesh routers |
 | Add additional Alarmo sensors | Extend protection; the worked example adds back-door and shed-door contacts | Alarm sensors and related entities; exclude from AI access |
 | Multiple Weather Reports | Compare Home and six favorite destinations on the Weather tab before going out | Ordinary weather information; no alarm controls |
+| Temperature and Humidity Sensors | Measure bedroom/living-room conditions and selected RV plumbing locations | Ordinary environmental monitoring; review exclusions if repurposed for Alarmo |
 
 ## Separate ordinary devices from alarm devices
 
@@ -64,6 +65,7 @@ For demonstrations, search YouTube for [Home Assistant remote porch lighting](ht
 - If AI is connected, access to its exclusion settings from [component 11](11_home_assistant_cloud_ai.md). Component 12 is optional.
 - For the shed-lighting example, two router-capable Zigbee bulbs matching the fixtures, such as Philips Hue Essential bulbs. Confirm routing support for the exact bulb model before buying.
 - For the alarm example, compatible back-door and shed-door sensors with batteries and mounting supplies.
+- For the temperature example, a compatible bedroom temperature sensor, its battery, and mounting supplies; humidity is optional. Select separately rated sensors or probes for any outdoor/RV measurement points.
 - Suitable mains power and environmental conditions for the devices. Use plugs and bulbs within their manufacturer's ratings; a shed may have moisture or temperature conditions different from an indoor room.
 
 ## Reminder: extend the Zigbee mesh and inspect its map
@@ -417,6 +419,83 @@ Refresh each browser or Companion App to load the resource. Verify the location 
 
 **Acceptance check:** one Weather tab presents Home and your chosen destinations with readable current conditions and hourly forecasts. Home agrees with its existing panel, each destination uses its own verified location, and all reports return after refresh and restart. No alarm configuration changes are needed.
 
+## Example 6: Temperature and Humidity Sensors
+
+### Use cases and reasons
+
+**Measure temperatures where the conditions matter, rather than relying only on a general weather report.** For many outdoor activities, Example 5's forecasts are sufficient. They do not measure the temperature inside a room or at a particular RV tank or pipe, however. This example has two distinct use cases:
+
+- **RV plumbing:** monitor temperatures at selected tanks and vulnerable plumbing locations to help identify freezing conditions. For example, a home on a California ridge can experience freezing temperatures and even snow despite the region's generally sunny reputation. An RV parked outside can therefore need local measurements that differ from the area's forecast.
+- **Indoor comfort:** compare the bedroom and living-room temperatures before getting out of bed. For example, a heater in the living room may leave the bedroom noticeably cooler. Room measurements show the actual difference and help the household decide whether to adjust its normal heating arrangements.
+
+Humidity is useful additional information if the selected sensor provides it; a temperature-only sensor can satisfy a temperature use case. A reading from a room or RV compartment is an air measurement. It is not automatically the temperature of water inside a tank or the coldest section of a pipe. Choose a suitably rated contact or external-probe sensor when that measurement is needed, and follow the manufacturer's attachment instructions. Monitoring alone does not prevent freezing or replace appropriate RV winterization and freeze protection.
+
+**Work through one bedroom sensor below, then repeat the same process for each additional sensor.** Pairing controls, exposed readings, environmental ratings, and mounting requirements vary by model. Use this shared workflow with the correct model-specific instructions rather than assuming every sensor is interchangeable. The guide describes the repeat process; it does not mean that additional sensors have already been installed or tested.
+
+### Adapt this use case and follow it with an AI assistant
+
+Choose the bedroom sensor's exact model, radio protocol, room position, and dashboard location. For the RV, list each measurement point and determine whether you need air, surface, or probe temperature. Check measurement range, cold-weather battery suitability, moisture protection, and radio coverage before selecting equipment. A weather-resistant enclosure must not invalidate the sensor's operating instructions or isolate it from the conditions being measured.
+
+> Help me install one [brand/model] temperature sensor in the bedroom using my existing Home Assistant and Zigbee network. First confirm its compatibility, pairing instructions, and available readings. Help me pair it, name it Bedroom Temperature, assign the Bedroom area, verify a real temperature report, and add temperature and humidity if supported to the Home dashboard with history access. Test it at its final position. Preserve existing devices and alarm exclusions. After this sensor works, explain how to repeat the process for the living room and selected RV measurement points without claiming those installations were performed. Do not add heating control or freeze-alert automations without agreeing on their behavior first.
+
+Manual users make the same choices and follow the steps below. This example uses a compatible Zigbee sensor on the existing ZHA network; another protocol requires its own supported integration before following the naming, dashboard, and placement steps.
+
+### Step 1: Prepare the bedroom sensor
+
+1. Identify the exact model and consult its manufacturer instructions. The worked bedroom example uses a **Shelly BLU H&T ZB**, which measures temperature and humidity and supports Zigbee. Use the **ZB** model, rather than assuming the Bluetooth-only version pairs with ZHA. See [Shelly’s model and pairing instructions](https://kb.shelly.cloud/knowledge-base/shelly-blu-h-t-zb). Confirm compatibility with the installed ZHA version, battery type, operating range, and whether your chosen model provides temperature only or temperature plus humidity. Refer to [component 09](09_zigbee_network.md) and [Home Assistant's ZHA guide](https://www.home-assistant.io/integrations/zha/). Do not assume that a Bluetooth or Wi-Fi sensor can pair with the Zigbee coordinator.
+2. Choose a representative bedroom location away from direct sunlight, heating outlets, electronics, open windows, and cold exterior surfaces. Follow the manufacturer's mounting and ventilation requirements.
+3. Verify the existing Zigbee network is working and nearby router devices remain powered. Prefer pairing at the intended location when coverage allows. To try joining through a nearby router such as the Hallway Fan plug, open its device page and choose **Device info → three-dot menu beside Reconfigure → Add devices via this device** before activating sensor pairing. The plug relays readings; it does not measure bedroom temperature itself. Battery sensors generally do not extend the mesh themselves.
+4. Install the correct battery and remove any battery-isolation tab, following the sensor instructions. Keep other unpaired sensors inactive so the discovered device is unambiguous.
+
+### Step 2: Pair and identify one sensor
+
+1. Open **Settings → Connectivity → Zigbee** and choose **Add device**, or use **Settings → Devices & services → Zigbee Home Automation → Add device** where shown. Reuse the existing coordinator; do not create another Zigbee network.
+2. Put only the bedroom sensor into pairing mode using its documented button sequence. For the **Shelly BLU H&T ZB**, press the control button **five times quickly** to start Zigbee pairing; four presses select Bluetooth pairing instead. Start Home Assistant discovery before pressing the button. Wait for discovery and setup to complete. Keep it awake as instructed if setup needs more time.
+3. Name the device **Bedroom Temperature** and assign it to the **Bedroom** area. If that area does not exist, create it through the area selector. Record its actual temperature, humidity if supported, and battery entity IDs; device naming does not necessarily rename existing entity IDs.
+4. Open the temperature entity and confirm a numeric reading with the expected **°F** or **°C** units. If supported, check humidity in **%** and battery status. Do not substitute battery, signal strength, or a weather entity for the measured temperature.
+5. Allow the sensor to acclimate for the manufacturer's recommended period. Battery sensors may report periodically or only after a sufficient change; an unchanged display is not by itself evidence of a failed connection. Do not repeatedly reset a working sensor to force updates.
+
+#### If pairing completes but readings stay Unknown
+
+Check the sensor’s device page, not just its dashboard card. For the Shelly BLU H&T ZB, one brief button press requests a fresh measurement. If temperature, humidity, and battery remain Unknown, open **Reconfigure → Start reconfiguration**, briefly press the sensor button to wake it, and inspect **Show details**. Confirm successful binding and reporting for the temperature, humidity, and power clusters; “complete” alone is not proof that every operation succeeded.
+
+If communication still fails through a router, move the sensor a few feet from the main coordinator and reopen **Add devices via this device** on the coordinator. Press the sensor button five times quickly to rejoin without deleting the existing device. Reconfigure again, waking it with a brief button press during the process. Verify numeric readings before returning it to the bedroom. This comparison helps diagnose connectivity; it does not prove that every router or sensor of the same model is incompatible. Keep existing entity IDs and dashboard controls where possible.
+
+#### Check the reporting settings
+
+In the reconfiguration details, inspect each cluster’s **min/max/change** values. Intervals are in seconds. For the worked sensor, a successful ZHA configuration showed temperature **30 / 900 / 50** and humidity **30 / 900 / 100**: a 30-second minimum, a 15-minute maximum, and reportable changes of **0.5°C (0.9°F)** and **1 percentage point of relative humidity**, respectively. These are the settings observed for this configuration, not guaranteed factory defaults for every firmware version. The manufacturer’s Bluetooth advertising interval is separate from Zigbee reporting.
+
+Keep these reporting settings initially and verify ongoing updates. A steady reading does not imply a report every 30 seconds; threshold-based reports and the maximum interval work together. Changing reporting intervals requires supported Zigbee configuration and an awake device, and shorter intervals may reduce battery life. Do not promise an editable interval control unless the installed integration actually exposes one.
+
+### Step 3: Add the bedroom readings to the Home dashboard
+
+1. Open **Home controls → Home → Edit dashboard**. Add two small **Tile** cards to the beginning of the existing top control section: one for the actual bedroom temperature entity and one for humidity if provided. Use one row and six grid columns for each card to match the existing small controls. An **Entities** card grouping the readings is an alternative layout.
+2. Use clear tile names such as **Bedroom Temperature** and **Bedroom Humidity**. Set tapping a tile to **More info** so its history remains accessible. Optionally include battery level or put it on Maintenance. Preserve existing lights, alarm controls, time, and weather panels. Follow [component 05](05_Custom_Dashboards.md) for dashboard editing.
+3. Save and leave edit mode. Confirm the displayed values match the device's entity readings. Tap a reading to open its details and history; a newly paired entity needs time to accumulate a useful history.
+4. Open the Home dashboard in the phone Companion App and confirm the bedroom reading is accessible before getting out of bed. If remote access is desired, verify the existing route from component 06 separately.
+
+These are ordinary environmental measurements. Under component 11's blacklist policy, supported readings normally become available to the existing AI connection without another chatbot installation. AI use is optional. If a sensor is later used by Alarmo, apply the alarm-related entity exclusions before allowing everyday AI access to it.
+
+### Step 4: Position and test the bedroom sensor
+
+1. Place it temporarily at the chosen bedroom location. Confirm fresh reports reach Home Assistant over its normal reporting interval, including with doors in their usual positions.
+2. If a reference thermometer is available, place it alongside the new sensor, allow both to settle, and compare within their stated accuracy. Do not calibrate from a room reading taken elsewhere or from the outdoor forecast. Never heat, freeze, or wet the sensor beyond its ratings to test it.
+3. Confirm the Home dashboard and phone show the intended sensor, units, and humidity if supported. Check history after reports have accumulated. If desired, ask the connected AI for the bedroom temperature and compare its answer with Home Assistant; no device-control command is required.
+4. Mount or place it permanently using the manufacturer's method, then repeat reception and reading checks. An old plausible numeric value can outlast a failed sensor: review reporting freshness and availability, especially for the later RV use case.
+5. After a normal Home Assistant restart, confirm the same entities and dashboard cards return and the sensor resumes reporting within its expected interval without re-pairing.
+
+**Acceptance check:** the bedroom sensor reports plausible measured temperature, humidity if supported, and usable history from its final location; the Home dashboard and phone display the correct entities, and reporting resumes after restart. Record actual test results separately.
+
+### Step 5: Repeat for the living room and RV
+
+Repeat **Steps 1–4 for each additional sensor**, completing one before activating the next. Use descriptive device names, suitable areas, and dashboard labels, for example **Living Room Temperature**, **RV Fresh Water Tank Temperature**, and **RV Plumbing Compartment Temperature**. These names are examples, not confirmation that those sensors exist. A sensor near a tank should be labeled as a nearby air measurement unless its installation actually measures the tank surface or contents.
+
+For each RV point, confirm the sensor or probe is suitable for the actual temperature, rain, condensation, and installation conditions. Follow its attachment instructions without drilling or modifying tanks or plumbing. Place the transmitter where it can communicate reliably; metal RV bodies and closed compartments can reduce range. Check reports at the final parking position with compartments and doors closed. Do not assume the house or shed's mesh automatically reaches every RV compartment.
+
+Add one clearly labeled dashboard card or group of readings per location. Compare the indoor rooms side by side; keep RV points distinguishable from room temperatures and weather forecasts. A temperature-only probe should not acquire a humidity row copied from a different sensor. Review battery condition and reporting freshness for every installed device.
+
+If freeze warnings are wanted, define and test them as a separate enhancement: choose an early-warning temperature above freezing appropriate to the installation, notification recipients, repeat behavior, recovery notification, and a stale/unavailable-reading warning. Distinguish an environmental warning from the Alarmo intrusion system. Do not assume a forecast or one warm measurement proves that all plumbing is safe, or that Home Assistant can send a warning while power or connectivity is unavailable.
+
 ## Installation and test checklist
 
 Use the rows that apply; skip examples you did not install.
@@ -427,6 +506,7 @@ Use the rows that apply; skip examples you did not install.
 | Porch motion lighting and speech | Motion announces at any brightness; below 30 lux it starts five-minute lighting, with retriggering | |
 | Hallway Fan schedule | Correct daily on/off times, midnight handling, and restart/recovery behavior | |
 | Multiple Weather Reports | All chosen locations show current conditions and hourly forecasts; Home matches its original panel | |
+| Temperature and Humidity Sensors | Bedroom readings, units, history, final placement, phone display, and restart reporting checked; repeat per additional sensor | |
 | Mesh placement | Both shed bulbs report Router, remain electrically powered, and support reliable shed operation | |
 | Shed Light 1 and Shed Light 2 | Independent on/off control with the outside camera still powered | |
 | Ordinary AI control, if enabled | New lights discovered and physically controlled under the chosen policy | |
@@ -445,6 +525,7 @@ Use the rows that apply; skip examples you did not install.
 - **AI cannot discover an ordinary bulb:** check the Home Assistant entity, chosen access policy, and a fresh tool search. Keep alarm exclusions intact.
 - **AI can access a new alarm entity:** keep AI writes restricted or disconnect the affected route, correct the inventory and enforced list, then repeat the component 11 tests before restoring everyday access.
 - **Weather panel empty or incorrect:** check the selected entity, map coordinates, elevation in meters, hourly forecast support, provider connectivity, and time of the latest data. Similar nearby forecasts do not necessarily mean the wrong location was selected.
+- **Temperature reading stale or implausible:** check the actual sensor entity, units, battery, placement, expected reporting interval, and communication at the final location. Allow acclimation and compare with a nearby reference before applying calibration. Check outdoor/probe ratings separately from indoor suitability.
 - **Wrong door mentioned:** inspect hard-coded messages and the actual `{{open_sensors}}` output. Keep generic spoken alarm wording unless sensor-specific speech is deliberately configured and tested.
 
 Review permissions whenever a device is renamed, replaced, repurposed for alarm use, or used to power infrastructure. Preserve the ordinary Home Assistant interface as the maintenance path. Add future examples using the same sequence: **use case → device classification → connectivity → installation → configuration → physical tests → access tests → restart checks**.
