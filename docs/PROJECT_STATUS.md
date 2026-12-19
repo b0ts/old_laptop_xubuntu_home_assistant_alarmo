@@ -6,6 +6,7 @@
 - SSH access from the MacBook was established and used by the assistant. See [remote access](components/02_remote_access.md).
 - Docker Engine and Compose are installed, the service is active, and the `hello-world` test passed. See [Docker](components/03_docker.md).
 - Home Assistant Container has started; onboarding is complete and the dashboard opened in Chrome on the MacBook. A Zigbee coordinator and one light are working; Alarmo installation is not confirmed. A second door sensor has been purchased for the front door; pairing and installation remain unconfirmed.
+- Backup guidance now covers protected archives to either an attached hard drive or a verified network destination, including the i7's `XubuntuBackup` volume. See [Home Assistant backup](components/12_home_assistant_backup.md).
 
 ## Next actions
 

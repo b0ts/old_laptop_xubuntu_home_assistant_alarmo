@@ -6,7 +6,7 @@
 
 - Owner, device inventory, access method and support contacts: to record without secrets.
 - Normal startup, shutdown, service health and alert checks: to establish and test.
-- Backup location, frequency and protected access: to decide. Record a restore procedure and successful restore test, not just backup creation.
+- Home Assistant backup: follow the [backup how-to](components/12_home_assistant_backup.md) to use an attached drive or a verified network destination. The archive must run with protected read access and stop when the expected mount is absent. A restore test is intentionally deferred to avoid disrupting the live machine.
 - Update and rollback procedure for OS, Docker, Home Assistant, Zigbee and Alarmo: to establish after deployment.
 - Expected behavior and actions for power, network, sensor and service failures: to decide, test and record.
 - Known limitations, accepted risks and outstanding issues: to record with owner decisions.
