@@ -494,7 +494,59 @@ For each RV point, confirm the sensor or probe is suitable for the actual temper
 
 Add one clearly labeled dashboard card or group of readings per location. Compare the indoor rooms side by side; keep RV points distinguishable from room temperatures and weather forecasts. A temperature-only probe should not acquire a humidity row copied from a different sensor. Review battery condition and reporting freshness for every installed device.
 
-If freeze warnings are wanted, define and test them as a separate enhancement: choose an early-warning temperature above freezing appropriate to the installation, notification recipients, repeat behavior, recovery notification, and a stale/unavailable-reading warning. Distinguish an environmental warning from the Alarmo intrusion system. Do not assume a forecast or one warm measurement proves that all plumbing is safe, or that Home Assistant can send a warning while power or connectivity is unavailable.
+### Optional: Set a freeze-warning temperature alarm
+
+A local freeze warning is useful where cold can cause damage. In gardening, for example, frost-sensitive grape growth may need protection; the relevant temperature and vulnerability depend on the plant and growth stage. For plumbing, an RV parked outside can have exposed pipes or compartments that get colder than the house. Use a sensor at the vulnerable location rather than assuming the regional forecast represents it. The warning provides time to act; it does not heat pipes or protect plants by itself.
+
+**Worked behavior:** monitor one selected RV plumbing temperature sensor. At a valid reading **less than or equal to 34°F**, latch a warning, play **three high beeps**, then use Piper to say **“The temperature is approaching freezing in the RV plumbing.”** Repeat the complete beep-and-speech warning every minute until someone uses **Reset RV Freeze Warning**. A warmer reading alone does not silence a latched warning. This environmental warning uses Home Assistant automations; it does not require adding the sensor to Alarmo.
+
+Decide the reset/rearm behavior before implementation. A useful starting policy is to acknowledge the current cold spell: Reset silences it, and automatic detection rearms only after a valid reading **above 36°F**, followed by a later fall to **34°F or below**. The two-degree gap prevents an acknowledged warning immediately restarting while still cold. A manual **Rearm RV Freeze Warning** control can be added if a reminder is wanted before conditions recover. Reset acknowledges the warning; it does not certify that the plumbing is safe.
+
+#### Follow this optional section with an AI assistant
+
+> Help me add three [brand/model] Zigbee temperature sensors one at a time, preserving my existing network, dashboard, and alarm exclusions. Pair and verify each sensor's readings before moving to the next. On [selected RV plumbing temperature entity], implement an inclusive threshold of 34°F or below. Play the existing three-high-beep chime, then Piper saying “The temperature is approaching freezing in the RV plumbing.” Repeat every minute until I reset it from the dashboard. Confirm the cold-spell acknowledgment and rearm policy before implementing it. Preserve the latch across Home Assistant restarts, handle invalid readings without converting them to zero, and test without altering real sensor states. Keep this warning separate from Alarmo and coordinate use of the shared speaker.
+
+#### Step 1: Add three sensors, one at a time
+
+1. Follow Example 6 Steps 1–4 once for each new sensor. The pictured example is an **eMylo ZTH13-3.0**, labeled **Zigbee 3.0**, using **two AAA batteries**. It has a different pairing control from the Shelly bedroom sensor: follow its own manual, holding its recessed reset/pairing button until the connection symbol flashes. Do not use the Shelly five-press sequence for this model. Start ZHA discovery before activating pairing.
+2. Keep the other two new sensors inactive while identifying the first. Give each a unique location name, record its actual temperature/humidity entity IDs, and label the physical sensor so similar units do not get confused. Examples are **RV Plumbing**, **Outdoor**, and **Shed Temperature**; choose names matching the actual installation. To change the displayed units on this eMylo model, press the recessed button twice quickly; holding it starts pairing instead. Home Assistant's entity units are configured separately, so check both displays.
+3. Confirm numeric temperature and humidity readings, correct units, reporting intervals, and battery status where exposed. Then temporarily position and test each unit at its final location, including with RV doors and compartments closed. Verify its operating range and weather rating against the actual conditions. These units measure nearby air unless their documented sensing arrangement says otherwise; do not treat a carrying cord as a temperature probe.
+4. Add clearly named temperature and humidity Tiles to the Home dashboard, with More info/history access. Repeat for all three sensors, but select just **one actual temperature entity** for the worked warning. Expanding the alarm to more locations requires distinct wording and an explicit choice about independent resets.
+
+#### Step 2: Reuse and check the sound components
+
+Reuse Piper and the MPD speaker from [component 08](08_home_assistant_text_to_speech.md), plus the **alarm-three-beeps** playlist created in [component 10](10_alarmo.md#create-the-three-high-beep-alarm-sound). If the playlist does not yet exist, follow component 10's three-beep file creation steps without reinstalling Alarmo. Keep the freeze announcement in its own script; the intrusion-alarm script has different wording and repetition rules.
+
+Preview a single cycle at an appropriate volume: play the three-beep playlist once, wait for it to finish, then call **Text-to-speech: Speak** with Piper, the existing MPD player, and the exact message above. Confirm audible order. Use a bounded wait or the verified clip duration before speech so it does not interrupt the beeps. Do not substitute the rising porch chime. Coordinate the shared player so a repeating freeze message does not replace an intrusion-alarm announcement; defer freeze audio during entry reminders or a sounding intrusion alarm, then resume while its freeze latch remains active.
+
+#### Step 3: Create the threshold, latch, and reset controls
+
+For the exact helper fields, script and automation YAML, and dashboard reset control, follow the [RV freeze-warning configuration](../examples/rv_freeze_warning.md). Create helpers first, then scripts, then automations. Substitute your verified entity IDs throughout. The following steps explain the behavior to check.
+
+1. Verify the selected entity reports **°F**. If it reports **°C**, either change its displayed unit through the supported entity setting and verify its actual state unit, or use the equivalent **1.111…°C** threshold consistently. Never compare a Celsius value directly with 34.
+2. Create a UI **Template → Binary sensor** helper named **RV Freeze Condition** that is true only when the selected temperature is numeric and **≤34°F**. Use an availability expression that is false for Unknown, Unavailable, or nonnumeric values. A native Numeric state **below 34** is strictly less than 34 and would miss equality; do not silently replace the inclusive comparison. Templates are appropriate here for the exact inclusive condition. An invalid reading must not become `0°F` through a default conversion.
+3. Create Toggle helpers **RV Freeze Warning Active** and **RV Freeze Warning Acknowledged**, initially off, and a **Timer** helper **RV Freeze Repeat** with duration **00:01:00**. Let the toggles restore their values after restart. Active is the latched warning; Acknowledged suppresses a new warning during the same cold spell under the agreed rearm policy.
+4. Create a detector automation responding to changes in the freeze condition and source reading, Home Assistant startup, and periodic reconciliation. If the source has a valid cold reading, Acknowledged is off, and Active is off, turn Active on. Recheck the actual inclusive source comparison before latching so a briefly stale helper state cannot trigger during a rapid warm-up. Treat first valid cold readings after startup/reconnection as meaningful; a crossing-only rule can miss a sensor that is already cold when the system starts. Do not clear Active merely because the sensor warms or becomes unavailable.
+5. Create **Reset RV Freeze Warning** as a script. Set the acknowledgment according to the agreed policy, turn Active off, cancel the repeat timer, and stop only the freeze-warning script. If it is still cold, in the rearm band, or unknown, leave the cold spell acknowledged. Clear acknowledgment automatically only after a valid reading above **36°F**. An utterance already playing may finish; do not globally stop the shared MPD player and accidentally silence Alarmo.
+6. Add an Active status Tile and a clearly labeled **Reset RV Freeze Warning** button next to the RV readings. Show acknowledgment status so a silenced warning cannot be mistaken for normal temperature. Keep temperature measurements visible after reset.
+
+#### Step 4: Repeat until reset and recover after restart
+
+When Active turns on, start one warning cycle immediately. At the start of the cycle, start/restart the **one-minute timer**, then play three beeps and the spoken message in sequence. When the timer finishes, run another cycle only if Active is still on. Use a single-run guard to prevent overlapping speech. A cycle should finish within a minute; if synthesis or playback takes longer, skip overlapping starts and record that audible timing can slip.
+
+On Home Assistant startup, after helpers restore, restart the warning cycle if Active is on. This resumes a latched warning even if temperature has since recovered; the user still needs to reset it. Reset cancels future cycles. Also reconcile after automation reload or speaker recovery so an active latch is not left with an idle timer. Check Active again immediately before playback to avoid starting another message after a reset. Sensor unavailability must neither produce a false freeze trigger nor clear an existing warning. Add a separately worded stale/unavailable-sensor notification if reliable remote monitoring requires it.
+
+This uses a one-minute timer for start-to-start repetition rather than adding a one-minute delay after speech, which would lengthen each cycle by the playback time. Neither warnings nor timers run while the laptop is off. A battery sensor's reporting interval and radio connectivity also limit how quickly Home Assistant can detect cold; “repeat every minute” does not mean the sensor measures or reports every minute.
+
+#### Step 5: Test and restore the real threshold
+
+1. Verify the actual sensor's readings and units, then preview one beep-and-speech cycle. Confirm the exact wording and three beeps. Keep the intrusion alarm disarmed during audio testing.
+2. Test logic with a temporary **Number** helper as the test input, without changing the real sensor state. Exercise **35°F** (no new warning), **34°F** (warning), and **33°F** (warning). Confirm equality works and continued low readings do not create overlapping loops.
+3. Listen for at least two complete cycles about one minute apart. Reset while still cold; verify future cycles stop. Test warming to above 36°F and cooling again to verify the agreed rearm behavior. Verify warming alone leaves a latched warning active until reset.
+4. Test restart recovery with a latched test warning, plus reset persistence and invalid/unavailable input behavior. Check speaker recovery and the chosen intrusion-audio priority. Record observed results rather than assuming a successful save proves audible behavior.
+5. Restore the **actual RV sensor** and **34°F inclusive threshold**, remove or disable test controls, reset any test latch, and verify the saved source and units. Confirm dashboard readings and reporting at the final location. Do not leave a room-temperature test threshold or test helper connected to the live detector.
+
+**Acceptance check:** a valid reading at or below 34°F latches the RV warning; each cycle plays three beeps followed by the exact spoken message; cycles repeat about once per minute until reset; reset, rearming, and restart behavior match the agreed policy. Gardening can reuse this pattern with a suitable sensor location, plant-specific threshold, and clearly different announcement.
 
 ## Installation and test checklist
 
@@ -507,6 +559,7 @@ Use the rows that apply; skip examples you did not install.
 | Hallway Fan schedule | Correct daily on/off times, midnight handling, and restart/recovery behavior | |
 | Multiple Weather Reports | All chosen locations show current conditions and hourly forecasts; Home matches its original panel | |
 | Temperature and Humidity Sensors | Bedroom readings, units, history, final placement, phone display, and restart reporting checked; repeat per additional sensor | |
+| Optional RV freeze warning | Inclusive 34°F threshold, three beeps and speech, one-minute repetition, reset/rearm and restart behavior verified | |
 | Mesh placement | Both shed bulbs report Router, remain electrically powered, and support reliable shed operation | |
 | Shed Light 1 and Shed Light 2 | Independent on/off control with the outside camera still powered | |
 | Ordinary AI control, if enabled | New lights discovered and physically controlled under the chosen policy | |
